@@ -42,12 +42,12 @@ def publish_image(arr, name, dir):
 
 
 
-def build_display_stream(Y_rgb, input_config, patch_size, H, W):
+def build_display_stream(Y_rgb, input_config, patch_size, H, W, quantize_inputs):
 	pad = patch_size // 2
 	H_proc = H  + (2*pad)
 	W_proc = W  + (2*pad)
 
-	X_u8, channel_names = build_input_stack(H_proc, W_proc, input_config)
+	X_u8, channel_names = build_input_stack(H_proc, W_proc, input_config, quantize_inputs)
 	rec = {
 		"X": X_u8.astype(cp.float32),
 		"T": Y_rgb.reshape(-1, 3).astype(cp.float32),

@@ -71,7 +71,7 @@ def get_active_images(global_epoch, reg_size, count):
 
 
 
-def build_image_dataset(image_id: int, input_config, patch_size):
+def build_image_dataset(image_id: int, input_config, patch_size, quantize_inputs):
 	cfg = inject_input_seeds(input_config, get_seed(image_id))
 
 	Y_rgb = load_rgb_image(get_image_path(image_id))
@@ -80,7 +80,7 @@ def build_image_dataset(image_id: int, input_config, patch_size):
 	H_proc = H + (2 * pad)
 	W_proc = W + (2 * pad)
 
-	X_u8, _ = build_input_stack(H_proc, W_proc, cfg)
+	X_u8, _ = build_input_stack(H_proc, W_proc, cfg, quantize_inputs)
 
 	return {
 		"X": X_u8.astype(cp.float32),               # (H_proc, W_proc, Cx)
@@ -114,7 +114,7 @@ def build_multi_image_dataset(model, input_config):
 	total_pixels = 0
 
 	for img_id in active_ids:
-		rec = build_image_dataset(img_id, input_config, model.patch_size)
+		rec = build_image_dataset(img_id, input_config, model.patch_size, model.QUANTIZE_INPUTS)
 		n_pix = rec["H"] * rec["W"]
 		pixel_offsets.append(total_pixels)
 		total_pixels += n_pix

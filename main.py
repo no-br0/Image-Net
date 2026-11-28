@@ -177,7 +177,7 @@ def main():
 		
 		input_config = inject_input_seeds(model.input_config, HELDOUT_SEED)
 		
-		stream, _, _ = build_display_stream(Y_rgb, input_config, model.patch_size, H, W)
+		stream, _, _ = build_display_stream(Y_rgb, input_config, model.patch_size, H, W, model.QUANTIZE_INPUTS)
 
 		settings = {}
 		settings["MODEL_SAVE_PATH"] = MODEL_SAVE_PATH
@@ -295,7 +295,7 @@ def main():
 			H, W = int(Y_rgb.shape[0]), int(Y_rgb.shape[1])
 
 			input_config = inject_input_seeds(model.input_config, HELDOUT_SEED)
-			stream, channel_names, X_u8 = build_display_stream(Y_rgb, input_config, model.patch_size, H, W)
+			stream, channel_names, X_u8 = build_display_stream(Y_rgb, input_config, model.patch_size, H, W, model.QUANTIZE_INPUTS)
 
 
 			img_list = []

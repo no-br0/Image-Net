@@ -72,7 +72,12 @@ def inject_input_seeds(input_config, target_image_seed:int):
 	
 	return input_config
 
-def build_input_stack(H: int, W: int, pattern_cfg: List[Dict]) -> Tuple[cp.ndarray, List[str]]:
+def build_input_stack(
+	H: int, 
+	W: int, 
+	pattern_cfg: List[Dict], 
+	quantize_inputs: bool = True,
+) -> Tuple[cp.ndarray, List[str]]:
 	"""
 	Build a stacked (H, W, C) uint8 tensor on GPU from a list of layer configs.
 	VRAM‑tight: preallocates entire channel buffer and writes in place.
@@ -106,7 +111,11 @@ def build_input_stack(H: int, W: int, pattern_cfg: List[Dict]) -> Tuple[cp.ndarr
 	# ---- Final: scale to uint8 and reshape ----
 	cp.clip(chan_buf, 0.0, 1.0, out=chan_buf)
 	chan_buf *= cp.float32(255.0)
-	X_u8 = cp.moveaxis(chan_buf.astype(cp.uint8, copy=False), 0, -1)  # (H, W, C)
+	if quantize_inputs:
+		X_out = cp.moveaxis(chan_buf.astype(cp.uint8, copy=False), 0, -1)  # (H, W, C)
+	else:
+		X_out = cp.moveaxis(chan_buf, 0, -1).copy()
+
 
 	cp.get_default_memory_pool().free_all_blocks()
-	return X_u8, names
+	return X_out, names

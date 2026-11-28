@@ -15,7 +15,7 @@ def build_stream(image_id, model, is_training_image, WIDTH=None, HEIGHT=None):
 	
 	H,W = int(Y_rgb.shape[0]), int(Y_rgb.shape[1])
 	input_config = inject_input_seeds(model.input_config, image_id)
-	stream, _, _ = build_display_stream(Y_rgb, input_config, model.patch_size, H, W)
+	stream, _, _ = build_display_stream(Y_rgb, input_config, model.patch_size, H, W, model.QUANTIZE_INPUTS)
 	
 	return stream
 
