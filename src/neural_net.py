@@ -5,7 +5,7 @@ from config.log_dir import SAVE_ERROR_LOG_PATH, INPUT_CONFIG_PATH
 from config.config import (
 		ENABLE_SET_LR, LEARNING_RATE, OPTIMISER, 
 		ENABLE_GROUP_BATCHING, GROUP_BATCH_SIZE, TOP_N_GROUPS,
-		BATCH_SIZE
+		BATCH_SIZE, QUANTIZE_INPUTS
 )
 import json, os
 from src.registries.optimiser_registry import OPTIMISER_REGISTRY
@@ -82,6 +82,7 @@ class NeuralNet:
 		self.GROUP_BATCH_SIZE:int = int(GROUP_BATCH_SIZE)
 		self.TOP_N_GROUPS = int(TOP_N_GROUPS)
 		self.BATCH_SIZE = BATCH_SIZE
+		self.QUANTIZE_INPUTS = QUANTIZE_INPUTS
 		
 
 
@@ -211,6 +212,7 @@ class NeuralNet:
 			"GROUP_BATCH_SIZE": int(self.GROUP_BATCH_SIZE),
 			"TOP_N_GROUPS": int(self.TOP_N_GROUPS),
 			"BATCH_SIZE": int(self.BATCH_SIZE),
+			"QUANTIZE_INPUTS": bool(self.QUANTIZE_INPUTS),
 		}
 		
 		
@@ -285,6 +287,11 @@ class NeuralNet:
 		else:
 			nn.BATCH_SIZE = BATCH_SIZE
 
+		if "QUANTIZE_INPUTS" in npz:
+			nn.QUANTIZE_INPUTS = bool(npz["QUANTIZE_INPUTS"])
+		else:
+			nn.QUANTIZE_INPUTS = True
+
 
 		if "GLOBAL_EPOCH" in npz:
 			nn.GLOBAL_EPOCH = int(npz["GLOBAL_EPOCH"])
@@ -330,6 +337,7 @@ class NeuralNet:
 			"GROUP_BATCH_SIZE": int(self.GROUP_BATCH_SIZE),
 			"TOP_N_GROUPS": int(self.TOP_N_GROUPS),
 			"BATCH_SIZE": int(self.BATCH_SIZE),
+			"QUANTIZE_INPUTS": bool(self.QUANTIZE_INPUTS),
 		}
 
 	@classmethod
@@ -351,6 +359,7 @@ class NeuralNet:
 		nn.GROUP_BATCH_SIZE = int(state["GROUP_BATCH_SIZE"])
 		nn.TOP_N_GROUPS = int(state["TOP_N_GROUPS"])
 		nn.BATCH_SIZE = int(state["BATCH_SIZE"])
+		nn.QUANTIZE_INPUTS = bool(state["QUANTIZE_INPUTS"])
 
 		nn.GLOBAL_EPOCH = int(state["GLOBAL_EPOCH"])
 		nn.seed = state["seed"]
