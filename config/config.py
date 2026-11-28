@@ -95,7 +95,7 @@ LOSS_CONFIG = [
 # should be an odd number with a minimum of 1
 PATCH_SIZE                      = 7
 
-
+QUANTIZE_INPUTS					= False
 
 # --- Model ---
 HIDDEN_ACT                      = "sin"         # "relu", "linear", "tanh", "sin", "cos"

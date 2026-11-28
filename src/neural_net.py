@@ -93,7 +93,8 @@ class NeuralNet:
 			std =  cp.sqrt(1.0 / fan_in) # Xavier initialization
 
 			W = self.rng.normal(0.0, std, size=(fan_in, fan_out)).astype(cp.float32)
-			b = self.rng.uniform(-cp.pi, cp.pi, size=(1, fan_out)).astype(cp.float32)
+			#b = self.rng.uniform(-cp.pi, cp.pi, size=(1, fan_out)).astype(cp.float32)
+			b = cp.zeros((1, fan_out), dtype=cp.float32)
 			#W = cp.random.normal(0.0, std, size=(fan_in, fan_out)).astype(cp.float32)
 			#b = cp.random.uniform(-cp.pi, cp.pi, size=(1, fan_out)).astype(cp.float32)
 			#b = cp.random.normal(0.1, 0.01, size=(1, fan_out)).astype(cp.float32)
@@ -124,9 +125,9 @@ class NeuralNet:
 		"""Forward pass with buffer reuse and NaN/Inf guard."""
 		A = cp.atleast_2d(X).astype(cp.float32, copy=False)
 		
-		#A = (A / 127.5) - 1.0  # Normalise inputs to [-1, 1]
-		A = (A / 255.0) # Normalise inputs to [0, 1]
-		
+		#A = (A / 255.0) # Normalise inputs to [0, 1]
+		A = ((A / 127.5) - 1) # Normalise inputs [-1, 1]
+
 		if not cp.isfinite(A).all():
 			raise ValueError("Non-finite input to feedforward")
 		for idx, W in enumerate(self.weights):
