@@ -184,8 +184,11 @@ LOSS_REGISTRY = {
 	
 	"mse": mse,
 	"mse_luma": mse_luma,
+	"mse_luma_scaled": mse_luma_scaled,
 	"mse_shadow": mse_shadow,
+	"mse_shadow_scaled": mse_shadow_scaled,
 	"mse_equalized": mse_equalized,
+	"mse_equalized_scaled": mse_equalized_scaled,
 
 	"exp_decay": exp_decay,
 	"exp_growth": exp_growth,
