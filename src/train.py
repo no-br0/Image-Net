@@ -62,7 +62,7 @@ def train_streaming(model, stream, batch_size, shuffle=True,
 		# Group Batching: select top-N highest-loss groups and slice existing forward caches
 		if model.ENABLE_GROUP_BATCHING and xb.shape[0] > model.GROUP_BATCH_SIZE:
 			sel, batch_full_raw_loss = select_top_n_loss_groups(
-				yb, out, model.GROUP_BATCH_SIZE, top_n=model.TOP_N_GROUPS
+				yb, out, model.GROUP_BATCH_SIZE, top_n=model.TOP_N_GROUPS, bottom_n=model.BOTTOM_N_GROUPS
 			)
 			xb_train = xb[sel]
 			yb_train = yb[sel]
