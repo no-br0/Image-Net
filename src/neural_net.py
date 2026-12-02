@@ -5,7 +5,7 @@ from config.log_dir import SAVE_ERROR_LOG_PATH, INPUT_CONFIG_PATH
 from config.config import (
 		ENABLE_SET_LR, LEARNING_RATE, OPTIMISER, 
 		ENABLE_GROUP_BATCHING, GROUP_BATCH_SIZE, TOP_N_GROUPS,
-		BATCH_SIZE, QUANTIZE_INPUTS
+		BATCH_SIZE, QUANTIZE_INPUTS, BOTTOM_N_GROUPS,
 )
 import json, os
 from src.registries.optimiser_registry import OPTIMISER_REGISTRY
@@ -81,6 +81,7 @@ class NeuralNet:
 		self.ENABLE_GROUP_BATCHING:bool = bool(ENABLE_GROUP_BATCHING)
 		self.GROUP_BATCH_SIZE:int = int(GROUP_BATCH_SIZE)
 		self.TOP_N_GROUPS = int(TOP_N_GROUPS)
+		self.BOTTOM_N_GROUPS = int(BOTTOM_N_GROUPS)
 		self.BATCH_SIZE = BATCH_SIZE
 		self.QUANTIZE_INPUTS = QUANTIZE_INPUTS
 		
@@ -118,6 +119,27 @@ class NeuralNet:
 	def _apply_momentum_update(self, layer_idx, grad_W, grad_b):
 		grad_W, grad_b = self._clip_grads(grad_W, grad_b)
 		self.optimiser.step(self, layer_idx, grad_W, grad_b)
+
+
+	def predict(self, X):
+		"""Lightweight inference forward pass without caching activations or NaN scans."""
+		for idx in range(self.size):
+			self.netOuts[idx] = None
+			self.netIns[idx] = None
+		self.activated_output = None
+
+		A = cp.atleast_2d(X).astype(cp.float32, copy=False)
+		A = (A * cp.float32(1.0 / 127.5)) - cp.float32(1.0)
+
+		for idx, W in enumerate(self.weights):
+			Z = A @ W + self.bias[idx]
+			if idx == self.size - 1:
+				A = self.output_activation(Z)
+			else:
+				A = self.hidden_activation(Z)
+
+		return A
+
 
 
 
@@ -212,6 +234,7 @@ class NeuralNet:
 			"ENABLE_GROUP_BATCHING": bool(self.ENABLE_GROUP_BATCHING),
 			"GROUP_BATCH_SIZE": int(self.GROUP_BATCH_SIZE),
 			"TOP_N_GROUPS": int(self.TOP_N_GROUPS),
+			"BOTTOM_N_GROUPS": int(self.BOTTOM_N_GROUPS),
 			"BATCH_SIZE": int(self.BATCH_SIZE),
 			"QUANTIZE_INPUTS": bool(self.QUANTIZE_INPUTS),
 		}
@@ -283,6 +306,11 @@ class NeuralNet:
 		else:
 			nn.TOP_N_GROUPS = 1
 
+		if "BOTTOM_N_GROUPS" in npz:
+			nn.BOTTOM_N_GROUPS = int(npz["BOTTOM_N_GROUPS"])
+		else:
+			nn.BOTTOM_N_GROUPS = 0
+
 		if "BATCH_SIZE" in npz:
 			nn.BATCH_SIZE = int(npz["BATCH_SIZE"])
 		else:
@@ -337,6 +365,7 @@ class NeuralNet:
 			"ENABLE_GROUP_BATCHING": bool(self.ENABLE_GROUP_BATCHING),
 			"GROUP_BATCH_SIZE": int(self.GROUP_BATCH_SIZE),
 			"TOP_N_GROUPS": int(self.TOP_N_GROUPS),
+			"BOTTOM_N_GROUPS": int(self.BOTTOM_N_GROUPS),
 			"BATCH_SIZE": int(self.BATCH_SIZE),
 			"QUANTIZE_INPUTS": bool(self.QUANTIZE_INPUTS),
 		}
@@ -359,6 +388,7 @@ class NeuralNet:
 		nn.ENABLE_GROUP_BATCHING = bool(state["ENABLE_GROUP_BATCHING"])
 		nn.GROUP_BATCH_SIZE = int(state["GROUP_BATCH_SIZE"])
 		nn.TOP_N_GROUPS = int(state["TOP_N_GROUPS"])
+		nn.BOTTOM_N_GROUPS = int(state["BOTTOM_N_GROUPS"])
 		nn.BATCH_SIZE = int(state["BATCH_SIZE"])
 		nn.QUANTIZE_INPUTS = bool(state["QUANTIZE_INPUTS"])
 

@@ -7,7 +7,7 @@ from config.config import (
 	PATCH_SIZE, OUTPUT_ACT, HIDDEN_ACT, LEARNING_RATE,
 	GRAD_CLIP, MODEL_SEED, FORCE_NEW_MODEL, DEFAULT_MODEL_NAME,
 	LOSS_NAME, SNAPSHOT_INTERVAL, TRAIN, LIVE_UPDATE_INTERVAL,
-	ENABLE_CUSTOM_MODEL_NAME, ENABLE_END_VIEWER, WIDTH, WORKER_CHUNK_SIZE
+	ENABLE_CUSTOM_MODEL_NAME, ENABLE_END_VIEWER, WIDTH, WORKER_CHUNK_SIZE, LIVE_VIEWER_BATCH_SIZE
 )
 from config.log_dir import ( 
 	SAVE_ERROR_LOG_PATH,
@@ -177,7 +177,7 @@ def main():
 		
 		input_config = inject_input_seeds(model.input_config, HELDOUT_SEED)
 		
-		stream, _, _ = build_display_stream(Y_rgb, input_config, model.patch_size, H, W, model.QUANTIZE_INPUTS)
+		stream, _, _ = build_display_stream(Y_rgb, input_config, model.patch_size, LIVE_VIEWER_BATCH_SIZE, H, W, model.QUANTIZE_INPUTS)
 
 		settings = {}
 		settings["MODEL_SAVE_PATH"] = MODEL_SAVE_PATH
@@ -231,7 +231,7 @@ def main():
 						cb_start = time.perf_counter()
 						if ((model.GLOBAL_EPOCH % LIVE_UPDATE_INTERVAL == 0) or model.GLOBAL_EPOCH == 1) and ENABLE_LIVE_VIEWER:
 							try:
-								pred, sleep_time = predict_full_from_stream(model, stream, batch_size=BATCH_SIZE)
+								pred, sleep_time = predict_full_from_stream(model, stream, batch_size=LIVE_VIEWER_BATCH_SIZE)
 								publish_frame(pred)
 							except Exception as e:
 								print(f"[viewer] live update failed: {e}")
@@ -295,7 +295,7 @@ def main():
 			H, W = int(Y_rgb.shape[0]), int(Y_rgb.shape[1])
 
 			input_config = inject_input_seeds(model.input_config, HELDOUT_SEED)
-			stream, channel_names, X_u8 = build_display_stream(Y_rgb, input_config, model.patch_size, H, W, model.QUANTIZE_INPUTS)
+			stream, channel_names, X_u8 = build_display_stream(Y_rgb, input_config, model.patch_size, LIVE_VIEWER_BATCH_SIZE, H, W, model.QUANTIZE_INPUTS)
 
 
 			img_list = []
@@ -303,7 +303,7 @@ def main():
 			for ch_idx, name in enumerate(channel_names):
 				proc_inputs.append((f"Input: {name}", X_u8[..., [ch_idx]]))
 			
-			pred_img, _ = predict_full_from_stream(model, stream, batch_size=BATCH_SIZE)
+			pred_img, _ = predict_full_from_stream(model, stream, batch_size=LIVE_VIEWER_BATCH_SIZE)
 			img_list.append(("Model Output", pred_img))
 
 			img_list.extend(proc_inputs)

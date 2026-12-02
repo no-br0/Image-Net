@@ -1,0 +1,17 @@
+import cupy as cp
+
+_SHADOW_W = cp.array([0.3937, 0.1424, 0.4639], dtype=cp.float32)
+
+
+def mse_shadow_scaled(target, pred, derivative=False, axis=None):
+	"""Mean Squared Error on shadow-weighted luminance channel, scaled to [0, 255]."""
+	max_range = cp.float32(255.0)
+	diff = (pred - target) @ _SHADOW_W
+
+	if derivative:
+		inv_n = cp.float32(2.0) / (max_range * cp.float32(diff.size))
+		d_shadow = diff * inv_n
+		return d_shadow[..., None] * _SHADOW_W
+
+	reduce_axis = axis[:-1] if isinstance(axis, tuple) else axis
+	return cp.mean(diff * diff, axis=reduce_axis, dtype=cp.float32) / max_range
