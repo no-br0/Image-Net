@@ -1,4 +1,3 @@
-from config.config import BATCH_SIZE
 from src.data_utils import make_neighbor_stream
 from src.registries.pattern_registry import build_input_stack
 from src.backend_cupy import to_cpu
@@ -42,7 +41,7 @@ def publish_image(arr, name, dir):
 
 
 
-def build_display_stream(Y_rgb, input_config, patch_size, H, W, quantize_inputs):
+def build_display_stream(Y_rgb, input_config, patch_size, batch_size, H, W, quantize_inputs):
 	pad = patch_size // 2
 	H_proc = H  + (2*pad)
 	W_proc = W  + (2*pad)
@@ -65,7 +64,7 @@ def build_display_stream(Y_rgb, input_config, patch_size, H, W, quantize_inputs)
 		pixel_offsets,
 		global_indices,
 		patch_size=patch_size,
-		batch_size=BATCH_SIZE,
+		batch_size=batch_size,
 	)
 
 	stream.set_epoch(shuffle=False)

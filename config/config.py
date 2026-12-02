@@ -15,6 +15,7 @@ USE_PAIR_COVERAGE_CYCLE = True
 # --- Viewer toggle ---
 ENABLE_END_VIEWER       = False
 ENABLE_LIVE_VIEWER      = True
+LIVE_VIEWER_BATCH_SIZE  = 245760
 LIVE_UPDATE_INTERVAL    = 1  # Epochs per update
 ENABLE_TELEMETRY_VIEWER = False
 
@@ -57,6 +58,7 @@ BATCH_SIZE	  	 = 32768
 ENABLE_GROUP_BATCHING = True # splits the batch into groups of size "BATCH_GROUP_SIZE", only the group with the highest loss value is used for backprop among that batch
 GROUP_BATCH_SIZE = 1000		 # Number of samples per group within a batch
 TOP_N_GROUPS = 5			 # Number of highest-loss groups to combine for backprop (1 = original single-group mode)
+BOTTOM_N_GROUPS = 0		 # Number of lowest-loss groups to combine for backprop (0 = disable)
 
 ENABLE_SHUFFLE         = True
 EPOCHS          = 20

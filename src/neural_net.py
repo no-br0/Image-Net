@@ -121,6 +121,27 @@ class NeuralNet:
 		self.optimiser.step(self, layer_idx, grad_W, grad_b)
 
 
+	def predict(self, X):
+		"""Lightweight inference forward pass without caching activations or NaN scans."""
+		for idx in range(self.size):
+			self.netOuts[idx] = None
+			self.netIns[idx] = None
+		self.activated_output = None
+
+		A = cp.atleast_2d(X).astype(cp.float32, copy=False)
+		A = (A * cp.float32(1.0 / 127.5)) - cp.float32(1.0)
+
+		for idx, W in enumerate(self.weights):
+			Z = A @ W + self.bias[idx]
+			if idx == self.size - 1:
+				A = self.output_activation(Z)
+			else:
+				A = self.hidden_activation(Z)
+
+		return A
+
+
+
 
 	def feedforward(self, X):
 		"""Forward pass with buffer reuse and NaN/Inf guard."""

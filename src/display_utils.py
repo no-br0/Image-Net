@@ -23,7 +23,7 @@ def predict_full_from_stream(model, stream, *, batch_size=BATCH_SIZE):
 	for xb, _ in stream.iter_minibatches(batch_size=batch_size, sync=False):
 		prep_end = time.perf_counter()
 		prep_time += prep_end - prep_start
-		pred_flat[idx:idx+xb.shape[0]] = model.feedforward(xb)
+		pred_flat[idx:idx+xb.shape[0]] = model.predict(xb)
 		sleep_time += display_batch_cooling(model, model.GLOBAL_EPOCH)
 		idx += xb.shape[0]
 		prep_start = time.perf_counter()
