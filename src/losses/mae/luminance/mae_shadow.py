@@ -1,23 +1,19 @@
 import cupy as cp
 
-def mae_shadow(target, pred, derivative=False):
-	r_w, g_w, b_w = 0.3937, 0.1424, 0.4639
-	pred_luma   = r_w * pred[..., 0] + g_w * pred[..., 1] + b_w * pred[..., 2]
-	target_luma = r_w * target[..., 0] + g_w * target[..., 1] + b_w * target[..., 2]
-	diff = pred_luma - target_luma
+_SHADOW_W = cp.array([0.3937, 0.1424, 0.4639], dtype=cp.float32)
+
+
+def mae_shadow(target, pred, derivative=False, axis=None):
+	"""Mean Absolute Error on shadow-weighted luminance channel, with optional derivative."""
+	pred = pred.astype(cp.float32, copy=False)
+	target = target.astype(cp.float32, copy=False)
+
+	diff = (pred - target) @ _SHADOW_W
 
 	if derivative:
-		grad = cp.zeros_like(pred)
-		sign = cp.sign(diff) / diff.size
-		grad[..., 0] = r_w * sign
-		grad[..., 1] = g_w * sign
-		grad[..., 2] = b_w * sign
-		return grad
+		inv_n = cp.float32(1.0 / diff.size)
+		d_shadow = cp.sign(diff) * inv_n
+		return d_shadow[..., None] * _SHADOW_W
 
-	# Expand scalar error into per-channel contributions
-	err = cp.zeros_like(pred)
-	abs_diff = cp.abs(diff)
-	err[..., 0] = r_w * abs_diff
-	err[..., 1] = g_w * abs_diff
-	err[..., 2] = b_w * abs_diff
-	return cp.mean(err)  # shape: (N, 3)
+	reduce_axis = axis[:-1] if isinstance(axis, tuple) else axis
+	return cp.mean(cp.abs(diff), axis=reduce_axis, dtype=cp.float32) * cp.float32(1.0 / 3.0)
