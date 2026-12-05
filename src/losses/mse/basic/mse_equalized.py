@@ -15,7 +15,7 @@ def mse_equalized(target, pred, derivative=False, axis=None):
 
 	pred = pred.astype(cp.float32, copy=False)
 	target = target.astype(cp.float32, copy=False)
-	w = cp.float32(0.25)
+	w = cp.float32(0.5)
 
 	def transform(rgb):
 		l = cp.mean(rgb, axis=-1) * w

@@ -16,7 +16,7 @@ def mae_equalized(target, pred, derivative=False, axis=None):
 	pred = pred.astype(cp.float32, copy=False)
 	target = target.astype(cp.float32, copy=False)
 	eps = cp.float32(1e-8)
-	w = cp.float32(0.25)
+	w = cp.float32(0.50)
 
 	def transform(rgb):
 		l = cp.mean(rgb, axis=-1) * w
