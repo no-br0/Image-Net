@@ -31,6 +31,7 @@ def predict_full_from_stream(model, stream, *, batch_size=BATCH_SIZE):
 	#print(f"Display Prep Time: {prep_time:.4f}")
 	pred_img = pred_flat.reshape(H, W, out_c)
 	cp.clip(pred_img, 0.0, 255.0, out=pred_img)
+	cp.rint(pred_img, out=pred_img)  # Round to nearest integer
 	return pred_img.astype(cp.uint8, copy=False), sleep_time
 
 
