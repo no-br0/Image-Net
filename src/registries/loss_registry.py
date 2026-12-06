@@ -101,13 +101,29 @@ def select_top_n_loss_groups(target, pred, group_size, top_n=1, bottom_n=0):
 
 def combined_loss(target, pred, derivative=False, axis=None):
 	if derivative:
-		# Backward: sum weighted gradients
-		total_grad = 0.0
-		for loss_name, default_weight in LOSS_CONFIG:
-			loss_fn = LOSS_REGISTRY[loss_name]
-			grad_val = loss_fn(target, pred, derivative=True)
-			total_grad += cp.float32(default_weight) * grad_val
+		if ENABLE_ADAPTIVE_LOSS_WEIGHTING:
+			eps = cp.float32(1e-8)
+			raw_vals_gpu = cp.stack([
+				loss_fn(target, pred, derivative=False, axis=None)
+				for loss_name, _ in LOSS_CONFIG
+				for loss_fn in (LOSS_REGISTRY[loss_name],)
+			])
+			weights = cp.power(cp.log(raw_vals_gpu + cp.float32(1.0) + eps), LOSS_WEIGHTING_POWER_SCALE)
+			weights /= cp.sum(weights)
+		else:
+			w_arr = cp.array([w for _, w in LOSS_CONFIG], dtype=cp.float32)
+			weights = w_arr / cp.sum(w_arr)
+
+		total_grad = None
+		for i, (loss_name, _) in enumerate(LOSS_CONFIG):
+			grad_val = LOSS_REGISTRY[loss_name](target, pred, derivative=True)
+			if total_grad is None:
+				total_grad = grad_val * weights[i]
+			else:
+				total_grad += grad_val * weights[i]
+
 		return total_grad
+
 
 	# Forward: compute losses (scalar when axis=None, 1D GPU array when axis is set)
 	raw_vals = []
@@ -181,6 +197,7 @@ LOSS_REGISTRY = {
 	"mae_luma": mae_luma,
 	"mae_shadow": mae_shadow,
 	"mae_equalized": mae_equalized,
+	"mae_dual_luma": mae_dual_luma,
 	
 	"mse": mse,
 	"mse_luma": mse_luma,
@@ -191,6 +208,8 @@ LOSS_REGISTRY = {
 	"mse_equalized_scaled": mse_equalized_scaled,
 	"maxse": maxse,
 	"maxse_scaled": maxse_scaled,
+	"mse_dual_luma": mse_dual_luma,
+	"mse_dual_luma_scaled": mse_dual_luma_scaled,
 
 	"exp_decay": exp_decay,
 	"exp_growth": exp_growth,
