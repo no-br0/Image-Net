@@ -16,4 +16,4 @@ def mae_luma(target, pred, derivative=False, axis=None):
 		return d_luma[..., None] * _LUMA_W
 
 	reduce_axis = axis[:-1] if isinstance(axis, tuple) else axis
-	return cp.mean(cp.abs(diff), axis=reduce_axis, dtype=cp.float32) * cp.float32(1.0 / 3.0)
+	return cp.mean(cp.abs(diff), axis=reduce_axis, dtype=cp.float32)
