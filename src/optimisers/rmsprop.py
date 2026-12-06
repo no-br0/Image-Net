@@ -54,7 +54,6 @@ class RMSProp:
 		# Optional weight decay
 		if self.weight_decay != 0.0:
 			model.weights[layer_idx] -= self.weight_decay * model.weights[layer_idx]
-			model.bias[layer_idx] -= self.weight_decay * model.bias[layer_idx]
 
 		# Update parameters
 		model.weights[layer_idx] -= adaptive_W * grad_W
