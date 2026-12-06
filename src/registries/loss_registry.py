@@ -198,6 +198,7 @@ LOSS_REGISTRY = {
 	"mae_shadow": mae_shadow,
 	"mae_equalized": mae_equalized,
 	"mae_dual_luma": mae_dual_luma,
+	"mae_dual_luma_exact": mae_dual_luma_exact,
 	
 	"mse": mse,
 	"mse_luma": mse_luma,
@@ -210,6 +211,8 @@ LOSS_REGISTRY = {
 	"maxse_scaled": maxse_scaled,
 	"mse_dual_luma": mse_dual_luma,
 	"mse_dual_luma_scaled": mse_dual_luma_scaled,
+	"mse_dual_luma_exact": mse_dual_luma_exact,
+	"mse_dual_luma_exact_scaled": mse_dual_luma_exact_scaled,
 
 	"exp_decay": exp_decay,
 	"exp_growth": exp_growth,
