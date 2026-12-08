@@ -116,7 +116,7 @@ def train_streaming(model, stream, batch_size, shuffle=True,
 		for k, v in raw_loss.items():
 			raw_totals[k] += float(v)
 
-		full_raw_loss_sum += float(batch_full_raw_loss) if batch_full_raw_loss is not None else float(sum(raw_loss.values()))
+		full_raw_loss_sum += float(batch_full_raw_loss) if batch_full_raw_loss is not None else float(total_loss)
 
 		cp.cuda.Device().synchronize()
 		compute_end = time.perf_counter()
