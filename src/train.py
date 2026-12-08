@@ -1,5 +1,8 @@
 # train.py
-from src.registries.loss_registry import combined_loss, wrapped_combined_loss, select_top_n_loss_groups
+from src.registries.loss_registry import (
+	combined_loss, wrapped_combined_loss, select_top_n_loss_groups,
+	combined_loss_euclidean, wrapped_combined_loss_euclidean, 
+)
 import cupy as cp, numpy as np
 import time
 from collections import defaultdict
@@ -62,7 +65,7 @@ def train_streaming(model, stream, batch_size, shuffle=True,
 		# Group Batching: select top-N highest-loss groups and slice existing forward caches
 		if model.ENABLE_GROUP_BATCHING and xb.shape[0] > model.GROUP_BATCH_SIZE:
 			sel, batch_full_raw_loss = select_top_n_loss_groups(
-				yb, out, model.GROUP_BATCH_SIZE, top_n=model.TOP_N_GROUPS, bottom_n=model.BOTTOM_N_GROUPS
+				yb, out, model.GROUP_BATCH_SIZE, error_func=error_func, top_n=model.TOP_N_GROUPS, bottom_n=model.BOTTOM_N_GROUPS
 			)
 			xb_train = xb[sel]
 			yb_train = yb[sel]
@@ -84,11 +87,12 @@ def train_streaming(model, stream, batch_size, shuffle=True,
 		except Exception as e:
 			print(f"[warn] accuracy computation failed: {e}")
 
-		if error_func is wrapped_combined_loss:
-			total_loss, breakdown, raw_loss = combined_loss(yb_train, out_train)
+		if error_func in (wrapped_combined_loss, wrapped_combined_loss_euclidean):
+			loss_fn_full = combined_loss if error_func is wrapped_combined_loss else combined_loss_euclidean
+			total_loss, breakdown, raw_loss = loss_fn_full(yb_train, out_train)
 			model.previous_loss = model.current_loss
 			model.current_loss = total_loss
-			model.backprop(yb_train, out_train, error_func=wrapped_combined_loss)
+			model.backprop(yb_train, out_train, error_func=error_func)
 		else:
 			total_loss, breakdown = error_func(yb_train, out_train)
 			raw_loss = breakdown  # fallback if custom error_func only returns 2 items
