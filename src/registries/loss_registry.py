@@ -274,6 +274,9 @@ LOSS_REGISTRY = {
 	"mse_dual_luma_scaled": mse_dual_luma_scaled,
 	"mse_dual_luma_exact": mse_dual_luma_exact,
 	"mse_dual_luma_exact_scaled": mse_dual_luma_exact_scaled,
+	"mse_exp_growth": mse_exp_growth,
+	"mse_exp_decay": mse_exp_decay,
+	"mse_exp_decay_5": mse_exp_decay_5,
 
 	"exp_decay": exp_decay,
 	"exp_growth": exp_growth,
