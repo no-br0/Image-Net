@@ -139,7 +139,7 @@ def train_streaming(model, stream, batch_size, shuffle=True,
 	}
 
 	total_loss = sum(v for k, v in avg_breakdown.items())
-	total_raw_loss = sum(v for k, v in avg_raw_breakdown.items())
+	total_raw_loss = total_loss
 	full_total_raw_loss = full_raw_loss_sum / max(1, batches)
 
 	# --- Timing stats ---
