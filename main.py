@@ -197,7 +197,7 @@ def main():
 	# Train — for per-pixel RGB, use plain MSE (avoid perceptual which expects 2D fields)
 	try:
 		if TRAIN:
-			bs = BATCH_SIZE
+			bs = model.BATCH_SIZE
 			chunk_size=WORKER_CHUNK_SIZE
 			remaining = EPOCHS
 
