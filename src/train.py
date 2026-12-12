@@ -1,8 +1,7 @@
 # train.py
-from src.registries.loss_registry import (
-	combined_loss, wrapped_combined_loss, select_top_n_loss_groups,
-	combined_loss_euclidean, wrapped_combined_loss_euclidean, 
-)
+from xml.parsers.expat import model
+
+from src.registries.loss_registry import select_top_n_loss_groups
 import cupy as cp, numpy as np
 import time
 from collections import defaultdict
@@ -12,9 +11,9 @@ from src.helpers.telemetry import TelemetryLogger
 
 
 def train_streaming(model, stream, batch_size, shuffle=True,
-					error_func=None, telemetry_logger=None):
+					telemetry_logger=None):
 	total_time           = 0.0
-	error_func           = error_func or combined_loss  # default to full breakdown loss
+
 
 	if telemetry_logger is None:
 		telemetry_logger = TelemetryLogger(
@@ -65,7 +64,7 @@ def train_streaming(model, stream, batch_size, shuffle=True,
 		# Group Batching: select top-N highest-loss groups and slice existing forward caches
 		if model.ENABLE_GROUP_BATCHING and xb.shape[0] > model.GROUP_BATCH_SIZE:
 			sel, batch_full_raw_loss = select_top_n_loss_groups(
-				yb, out, model.GROUP_BATCH_SIZE, error_func=error_func, top_n=model.TOP_N_GROUPS, bottom_n=model.BOTTOM_N_GROUPS
+				yb, out, model.GROUP_BATCH_SIZE, error_func=model.loss_fn, top_n=model.TOP_N_GROUPS, bottom_n=model.BOTTOM_N_GROUPS
 			)
 			xb_train = xb[sel]
 			yb_train = yb[sel]
@@ -87,18 +86,16 @@ def train_streaming(model, stream, batch_size, shuffle=True,
 		except Exception as e:
 			print(f"[warn] accuracy computation failed: {e}")
 
-		if error_func in (wrapped_combined_loss, wrapped_combined_loss_euclidean):
-			loss_fn_full = combined_loss if error_func is wrapped_combined_loss else combined_loss_euclidean
-			total_loss, breakdown, raw_loss = loss_fn_full(yb_train, out_train)
-			model.previous_loss = model.current_loss
-			model.current_loss = total_loss
-			model.backprop(yb_train, out_train, error_func=error_func)
+		if model.loss_detail_fn is not None:
+			total_loss, breakdown, raw_loss = model.loss_detail_fn(yb_train, out_train)
 		else:
-			total_loss, breakdown = error_func(yb_train, out_train)
+			total_loss = model.loss_fn(yb_train, out_train)
+			breakdown = {model.loss_name: total_loss}
 			raw_loss = breakdown  # fallback if custom error_func only returns 2 items
-			model.previous_loss = model.current_loss
-			model.current_loss = total_loss
-			model.backprop(yb_train, out_train, error_func=error_func)
+
+		model.previous_loss = model.current_loss
+		model.current_loss = total_loss
+		model.backprop(yb_train, out_train)
 
 		if xb_train.ndim == 2:
 			elems_per_sample = xb_train.shape[1]

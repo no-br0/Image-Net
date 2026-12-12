@@ -2,11 +2,19 @@
 from src.backend_cupy import to_device, to_cpu, _ACT_MAP
 from src.losses import mse
 from config.log_dir import SAVE_ERROR_LOG_PATH, INPUT_CONFIG_PATH
+# At the top of neural_net.py:
 from config.config import (
 		ENABLE_SET_LR, LEARNING_RATE, OPTIMISER, 
 		ENABLE_GROUP_BATCHING, GROUP_BATCH_SIZE, TOP_N_GROUPS,
 		BATCH_SIZE, QUANTIZE_INPUTS, BOTTOM_N_GROUPS,
+		LOSS_CONFIG, LOSS_NAME,
 )
+from src.registries.loss_registry import (
+		LOSS_REGISTRY,
+		make_combined_loss,
+		make_combined_loss_euclidean,
+)
+
 import json, os
 from src.registries.optimiser_registry import OPTIMISER_REGISTRY
 import cupy as cp
@@ -27,7 +35,7 @@ class NeuralNet:
 				hidden_activation_function=_ACT_MAP["relu"],
 				output_activation_function=_ACT_MAP["linear"],
 				grad_clip_norm=1.0, seed=42,
-				input_config=None):
+				input_config=None, loss_config=LOSS_CONFIG, loss_name=LOSS_NAME):
 		
 		self.topology = list(topology)
 		self.learning_rate = float(learning_rate)
@@ -44,6 +52,12 @@ class NeuralNet:
 			if isinstance(output_activation_function, str)
 			else output_activation_function    
 		)
+
+		self.loss_name = str(loss_name)
+		self.loss_config = (
+			[(str(n), float(w)) for n, w in loss_config]
+		)
+		self._build_loss_functions()
 		
 		self.grad_clip_norm = grad_clip_norm
 		self.rng = cp.random.RandomState(seed)
@@ -85,6 +99,7 @@ class NeuralNet:
 		self.BATCH_SIZE = BATCH_SIZE
 		self.QUANTIZE_INPUTS = QUANTIZE_INPUTS
 		
+		self._build_loss_functions()
 
 
 	def _init_weights_and_biases(self):
@@ -101,6 +116,17 @@ class NeuralNet:
 			#b = cp.random.normal(0.1, 0.01, size=(1, fan_out)).astype(cp.float32)
 			self.weights.append(W)
 			self.bias.append(b)
+
+
+	def _build_loss_functions(self):
+		if self.loss_name in ("combined_euclidean", "wrapped_combined_euclidean"):
+			self.loss_detail_fn, self.loss_fn = make_combined_loss_euclidean(self.loss_config)
+		elif self.loss_name in ("combined", "wrapped_combined"):
+			self.loss_detail_fn, self.loss_fn = make_combined_loss(self.loss_config)
+		else:
+			single_fn = LOSS_REGISTRY[self.loss_name]
+			self.loss_detail_fn = None
+			self.loss_fn = single_fn
 
 
 
@@ -166,27 +192,23 @@ class NeuralNet:
 
 
 
-	def backprop(self, target_output, output, error_func=mse):
+	def backprop(self, target_output, output):
 		"""
 		Backward pass:
 		- delta starts at dL/dYhat elementwise-multiplied by output activation derivative.
 		- for each hidden layer, delta = (delta @ W_next^T) * act'(Z_l)
 		- grads: dW = A_{l-1}^T @ delta, db = sum(delta, axis=0)
 		"""
-		
-		
+
 		# Ensure delta buffer matches current output shape
 		if self.delta_buf is None or self.delta_buf.shape != output.shape:
 			self.delta_buf = cp.zeros_like(output)
 		delta = self.delta_buf
 
 		# Last layer delta
-		try:
-			d_err = error_func(target_output, output, derivative=True)
-		except TypeError:
-			d_err = output - target_output
+		d_err = self.loss_fn(target_output, output, derivative=True)
 		d_act_out = self.output_activation(self.netIns[-1], derivative=True)
-		cp.multiply(d_err, d_act_out, out=delta)  # shape: (bs, n_out_last)
+		cp.multiply(d_err, d_act_out, out=delta)
 
 		# Backward through layers
 		for layer in range(self.size - 1, -1, -1):
@@ -237,6 +259,8 @@ class NeuralNet:
 			"BOTTOM_N_GROUPS": int(self.BOTTOM_N_GROUPS),
 			"BATCH_SIZE": int(self.BATCH_SIZE),
 			"QUANTIZE_INPUTS": bool(self.QUANTIZE_INPUTS),
+			"loss_name": str(self.loss_name),
+			"loss_config": np.array(self.loss_config, dtype=object),
 		}
 		
 		
@@ -288,8 +312,18 @@ class NeuralNet:
 			os.makedirs(os.path.dirname(INPUT_CONFIG_PATH), exist_ok=True)
 			with open(INPUT_CONFIG_PATH, "w") as f:
 				json.dump(input_config, f, indent=4)
+
+		if "loss_name" in npz:
+			loss_name = str(npz["loss_name"].item())
+		else:
+			loss_name = str(LOSS_NAME)
+
+		if "loss_config" in npz:
+			loss_config = [(str(n), float(w)) for n, w in npz["loss_config"].tolist()]
+		else:
+			loss_config = LOSS_CONFIG
 		
-		nn = NeuralNet(topology, model_name, patch_size, lr, h_act, o_act, gcn, input_config=input_config)
+		nn = NeuralNet(topology, model_name, patch_size, lr, h_act, o_act, gcn, input_config=input_config, loss_name=loss_name, loss_config=loss_config)
 		
 		if "ENABLE_GROUP_BATCHING" in npz:
 			nn.ENABLE_GROUP_BATCHING = bool(npz["ENABLE_GROUP_BATCHING"])
@@ -329,7 +363,9 @@ class NeuralNet:
 			
 		if "seed" in npz:
 			nn.seed = int(npz["seed"])
-			
+		
+
+
 
 		for i in range(len(topology) - 1):
 			nn.weights[i] = to_device(npz[f"W{i}"]).astype(cp.float32, copy=False)
@@ -368,6 +404,8 @@ class NeuralNet:
 			"BOTTOM_N_GROUPS": int(self.BOTTOM_N_GROUPS),
 			"BATCH_SIZE": int(self.BATCH_SIZE),
 			"QUANTIZE_INPUTS": bool(self.QUANTIZE_INPUTS),
+			"loss_name": str(self.loss_name),
+			"loss_config": [(str(n), float(w)) for n, w in self.loss_config],
 		}
 
 	@classmethod
@@ -382,8 +420,10 @@ class NeuralNet:
 		input_config = state["input_config"]
 		model_name = state["model_name"]
 		patch_size = state["patch_size"]
+		loss_name = state["loss_name"]
+		loss_config = state["loss_config"]
 
-		nn = NeuralNet(topology, model_name, patch_size, lr, h_act, o_act, gcn, seed=state["seed"], input_config=input_config)
+		nn = NeuralNet(topology, model_name, patch_size, lr, h_act, o_act, gcn, seed=state["seed"], input_config=input_config, loss_name=loss_name, loss_config=loss_config)
 
 		nn.ENABLE_GROUP_BATCHING = bool(state["ENABLE_GROUP_BATCHING"])
 		nn.GROUP_BATCH_SIZE = int(state["GROUP_BATCH_SIZE"])

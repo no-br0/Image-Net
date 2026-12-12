@@ -127,7 +127,7 @@ def build_multi_image_dataset(model, input_config):
 
 
 
-def worker_main(conn, model_state, epochs, batch_size, loss_name, shuffle):
+def worker_main(conn, model_state, epochs, batch_size, shuffle):
 	model = NeuralNet.from_state(model_state)
 
 	stream = build_stream(model.input_config, model, batch_size)
@@ -139,7 +139,6 @@ def worker_main(conn, model_state, epochs, batch_size, loss_name, shuffle):
 			stream=stream,
 			batch_size=batch_size,
 			shuffle=shuffle,
-			error_func=LOSS_REGISTRY[loss_name],
 			telemetry_logger=None,
 		)
 

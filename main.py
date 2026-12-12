@@ -2,11 +2,11 @@
 import os, json, time, shutil
 import cupy as cp
 from config.config import (
-	ENABLE_CUSTOM_RESOLUTION, ENABLE_LIVE_VIEWER, ENABLE_MODEL_SNAPSHOTS, ENABLE_SNAPSHOTS, EPOCHS, BATCH_SIZE, ENABLE_SHUFFLE, 
+	ENABLE_CUSTOM_RESOLUTION, ENABLE_LIVE_VIEWER, ENABLE_MODEL_SNAPSHOTS, ENABLE_SNAPSHOTS, EPOCHS, ENABLE_SHUFFLE, 
 	HEIGHT, HELDOUT_SEED, HIDDEN_LAYER_TOPOLOGY,
 	PATCH_SIZE, OUTPUT_ACT, HIDDEN_ACT, LEARNING_RATE,
 	GRAD_CLIP, MODEL_SEED, FORCE_NEW_MODEL, DEFAULT_MODEL_NAME,
-	LOSS_NAME, SNAPSHOT_INTERVAL, TRAIN, LIVE_UPDATE_INTERVAL,
+	SNAPSHOT_INTERVAL, TRAIN, LIVE_UPDATE_INTERVAL,
 	ENABLE_CUSTOM_MODEL_NAME, ENABLE_END_VIEWER, WIDTH, WORKER_CHUNK_SIZE, LIVE_VIEWER_BATCH_SIZE
 )
 from config.log_dir import ( 
@@ -14,9 +14,9 @@ from config.log_dir import (
 	CURRENT_MODEL_NAME_PATH,
 	SETTINGS_FILE
 	)
-from src.registries.pattern_registry import build_input_stack, inject_input_seeds
+from src.registries.pattern_registry import inject_input_seeds
 from src.neural_net import NeuralNet
-from src.data_utils import generate_display_dimensions, load_rgb_image, make_neighbor_stream
+from src.data_utils import generate_display_dimensions, load_rgb_image
 from src.registries.image_registry import get_image_path
 from src.helpers.sync_input_config import sync_input_config
 from src.backend_cupy import log_vram_usage
@@ -210,7 +210,7 @@ def main():
 				parent_conn, child_conn = mp.Pipe()
 				p = mp.Process(
 					target=worker_main,
-					args=(child_conn, model.to_state(), this_chunk, bs, LOSS_NAME, ENABLE_SHUFFLE),
+					args=(child_conn, model.to_state(), this_chunk, bs, ENABLE_SHUFFLE),
 				)
 				p.start()
 
